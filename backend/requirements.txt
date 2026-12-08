@@ -1,0 +1,22 @@
+# Phase 1: Hardware Integration & RTSP Streaming
+opencv-python>=4.10.0
+python-dotenv>=1.0.1
+numpy>=1.26.0
+
+# Phase 2: Multi-Camera Management & Resource Monitoring
+pydantic>=2.7.0
+psutil>=6.0.0
+
+# Phase 3: AI Object Detection & Motion Detection
+ultralytics>=8.3.0
+
+# Phase 4: Backend API, WebSockets, Auth & Database
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+websockets>=13.0
+sqlalchemy>=2.0.35
+alembic>=1.14.0
+psycopg[binary]>=3.2.0
+pyjwt>=2.9.0
+bcrypt>=4.2.0
+python-multipart>=0.0.12

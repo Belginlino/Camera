@@ -1,0 +1,14 @@
+{
+  "name": "sentinel-nvr-desktop",
+  "version": "1.0.0",
+  "description": "Sentinel NVR — Standalone AI-Powered CCTV Surveillance Desktop Application",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}

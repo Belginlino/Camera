@@ -1,0 +1,41 @@
+# Environment variables (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# AI model weights & runtime data
+*.pt
+*.onnx
+snapshots/
+logs/
+data/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Desktop & PyInstaller build artifacts (distribute via GitHub Releases)
+desktop/node_modules/
+dist-installer/
+packaging/python/build/
+packaging/python/sentinel-backend/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

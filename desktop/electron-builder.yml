@@ -1,0 +1,28 @@
+appId: com.sentinel.nvr
+productName: Sentinel NVR
+directories:
+  output: ../dist-installer
+files:
+  - main.js
+  - preload.js
+  - package.json
+extraResources:
+  - from: ../packaging/python/sentinel-backend
+    to: sentinel-backend
+  - from: ../frontend/dist
+    to: frontend-dist
+  - from: ../data/models/yolo11s.pt
+    to: models/yolo11s.pt
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Sentinel NVR
+  artifactName: Sentinel-NVR-Setup.exe
