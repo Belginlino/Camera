@@ -25,7 +25,9 @@ jobs:
           npx cap sync android
       - name: Build Debug APK
         working-directory: frontend/android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - name: Upload Sentinel-NVR.apk
         uses: actions/upload-artifact@v4
         with:
