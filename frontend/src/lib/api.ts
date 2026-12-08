@@ -14,6 +14,33 @@ import type {
 } from '../types/surveillance';
 
 const TOKEN_KEY = 'cctv_jwt_token';
+const SERVER_URL_KEY = 'sentinel_server_url';
+
+export function isNativeApp(): boolean {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+export function getServerUrl(): string {
+  const saved = localStorage.getItem(SERVER_URL_KEY) || '';
+  if (saved) return saved.replace(/\/+$/, '');
+  return '';
+}
+
+export function setServerUrl(url: string): void {
+  const clean = url.trim().replace(/\/+$/, '');
+  if (!clean) {
+    localStorage.removeItem(SERVER_URL_KEY);
+    return;
+  }
+  const normalized = /^https?:\/\//i.test(clean) ? clean : `http://${clean}`;
+  localStorage.setItem(SERVER_URL_KEY, normalized);
+}
+
+export function apiUrl(path: string): string {
+  const base = getServerUrl();
+  return base ? `${base}${path}` : path;
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -28,21 +55,22 @@ export function setStoredToken(token: string | null): void {
 }
 
 export function buildWsUrl(path: string): string {
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'wss:';
-  const wsProto = window.location.protocol === 'https:' ? proto : 'ws:';
+  const base = getServerUrl();
+  const target = base ? new URL(base) : window.location;
+  const wsProto = target.protocol === 'https:' ? 'wss:' : 'ws:';
   const token = getStoredToken() || '';
   const sep = path.includes('?') ? '&' : '?';
-  return `${wsProto}//${window.location.host}${path}${sep}token=${encodeURIComponent(token)}`;
+  return `${wsProto}//${target.host}${path}${sep}token=${encodeURIComponent(token)}`;
 }
 
 export function snapshotUrl(snapshotId: number): string {
   const token = getStoredToken() || '';
-  return `/api/events/snapshots/${snapshotId}?token=${encodeURIComponent(token)}`;
+  return apiUrl(`/api/events/snapshots/${snapshotId}?token=${encodeURIComponent(token)}`);
 }
 
 export function recordingStreamUrl(recordingId: number): string {
   const token = getStoredToken() || '';
-  return `/api/recordings/${recordingId}/stream?token=${encodeURIComponent(token)}`;
+  return apiUrl(`/api/recordings/${recordingId}/stream?token=${encodeURIComponent(token)}`);
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -55,7 +83,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(apiUrl(path), { ...init, headers });
   if (res.status === 401) {
     setStoredToken(null);
     window.dispatchEvent(new CustomEvent('auth:unauthorized'));
@@ -76,7 +104,7 @@ export const api = {
     const form = new URLSearchParams();
     form.set('username', username);
     form.set('password', password);
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),

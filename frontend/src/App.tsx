@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { LoginView } from './components/LoginView';
-import { api, buildWsUrl, setStoredToken } from './lib/api';
+import { api, buildWsUrl, getServerUrl, isNativeApp, setServerUrl, setStoredToken } from './lib/api';
 import type {
   ActivityPoint,
   AnalyticsSummary,
@@ -70,6 +70,10 @@ export function App() {
   const [logs, setLogs] = useState<SystemLogItem[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [serverInput, setServerInput] = useState(() => getServerUrl() || '192.168.1.3:8000');
+  const [needsServerConfig, setNeedsServerConfig] = useState(
+    () => isNativeApp() && !getServerUrl()
+  );
 
   const loadAll = useCallback(async () => {
     try {
@@ -318,7 +322,29 @@ export function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-5 overflow-y-auto">
+        <main className="flex-1 p-3 sm:p-5 overflow-y-auto">
+          {(needsServerConfig || isNativeApp()) && (
+            <div className="mb-4 bg-[#111317] border border-[#262a33] rounded-md p-3 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-zinc-400 font-medium">PC Server:</span>
+              <input
+                value={serverInput}
+                onChange={(e) => setServerInput(e.target.value)}
+                placeholder="192.168.1.3:8000"
+                className="flex-1 min-w-[160px] px-2.5 py-1.5 bg-[#090a0c] border border-[#262a33] rounded text-zinc-200"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setServerUrl(serverInput);
+                  setNeedsServerConfig(false);
+                  loadAll();
+                }}
+                className="px-3 py-1.5 bg-zinc-100 text-zinc-950 font-medium rounded hover:bg-white"
+              >
+                Connect
+              </button>
+            </div>
+          )}
           {section === 'overview' && (
             <OverviewView
               cameras={cameras}
@@ -332,7 +358,9 @@ export function App() {
           {section === 'live' && (
             <LiveCamerasView
               cameras={cameras}
-              defaultLayout={settings?.default_grid_layout || '2x4'}
+              defaultLayout={
+                window.innerWidth < 768 ? '1x1' : settings?.default_grid_layout || '2x4'
+              }
               onReconnect={async (id) => {
                 await api.reconnectCamera(id);
                 api.getCameras().then(setCameras).catch(() => {});

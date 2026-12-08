@@ -4,9 +4,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const BACKEND_HOST = '127.0.0.1';
+const BACKEND_HOST = '0.0.0.0';
 const BACKEND_PORT = 8000;
-const HEALTH_URL = `http://${BACKEND_HOST}:${BACKEND_PORT}/api/health`;
+const HEALTH_URL = `http://127.0.0.1:${BACKEND_PORT}/api/health`;
 
 let mainWindow = null;
 let backendProcess = null;
@@ -180,7 +180,7 @@ async function boot() {
   startBackend();
   const ready = await waitForBackend(60000);
   if (ready && mainWindow) {
-    mainWindow.loadURL(`http://${BACKEND_HOST}:${BACKEND_PORT}/`);
+    mainWindow.loadURL(`http://127.0.0.1:${BACKEND_PORT}/`);
   } else if (mainWindow) {
     mainWindow.loadURL(
       `data:text/html;charset=utf-8,${encodeURIComponent(errorHtml('Timed out waiting for local backend health check.'))}`
@@ -204,7 +204,7 @@ ipcMain.handle('sentinel:restart-backend', async () => {
   startBackend();
   const ready = await waitForBackend(60000);
   if (ready && mainWindow) {
-    mainWindow.loadURL(`http://${BACKEND_HOST}:${BACKEND_PORT}/`);
+    mainWindow.loadURL(`http://127.0.0.1:${BACKEND_PORT}/`);
   }
 });
 
