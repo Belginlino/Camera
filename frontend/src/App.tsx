@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { LoginView } from './components/LoginView';
+import { SetupWizard } from './components/SetupWizard';
 import { api, buildWsUrl, getServerUrl, isNativeApp, setServerUrl, setStoredToken } from './lib/api';
 import type {
   ActivityPoint,
@@ -52,6 +53,9 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: React.ReactNode }>
 ];
 
 export function App() {
+  const [setupDone, setSetupDone] = useState<boolean>(
+    () => Boolean(localStorage.getItem('sentinel_setup_done'))
+  );
   const [authed, setAuthed] = useState<boolean>(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [section, setSection] = useState<NavSection>('overview');
@@ -176,6 +180,17 @@ export function App() {
     };
   }, [authed, settings?.browser_notifications_enabled]);
 
+  if (!setupDone) {
+    return (
+      <SetupWizard
+        onComplete={() => {
+          setSetupDone(true);
+          loadAll();
+        }}
+      />
+    );
+  }
+
   if (!authed) {
     return <LoginView onSuccess={() => setAuthed(true)} />;
   }
@@ -270,7 +285,14 @@ export function App() {
             </h1>
           </div>
 
-          <div className="relative flex items-center gap-3">
+          <div className="relative flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setSetupDone(false)}
+              className="px-2 py-1 text-xs rounded bg-[#181b21] border border-[#262a33] text-zinc-300 hover:text-white"
+            >
+              Setup
+            </button>
             <span className="text-xs text-zinc-500 hidden sm:inline">
               DVR 192.168.1.100 · {cameras.filter((c) => c.status === 'connected').length}/
               {cameras.length} online
