@@ -1,6 +1,6 @@
 import { RefreshCw, Save, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { api, getServerUrl, setServerUrl } from '../lib/api';
 import type { Camera, SystemLogItem, UserSettings } from '../types/surveillance';
 
 interface CameraSettingsViewProps {
@@ -17,6 +17,7 @@ export function CameraSettingsView({
   onDiscover,
 }: CameraSettingsViewProps) {
   const [discovering, setDiscovering] = useState(false);
+  const [gatewayUrl, setGatewayUrl] = useState(() => getServerUrl());
   const [dvrBrand, setDvrBrand] = useState('hikvision');
   const [dvrIp, setDvrIp] = useState('192.168.1.100');
   const [dvrPort, setDvrPort] = useState(554);
@@ -46,6 +47,7 @@ export function CameraSettingsView({
     setDvrSaving(true);
     setDvrMsg(null);
     try {
+      if (gatewayUrl.trim()) setServerUrl(gatewayUrl);
       await api.saveDvrConfig({
         brand: dvrBrand,
         ip: dvrIp,
@@ -57,7 +59,12 @@ export function CameraSettingsView({
       setDvrPass('');
       setDvrMsg('Camera/DVR config saved. Connecting...');
     } catch (err) {
-      setDvrMsg(err instanceof Error ? err.message : 'Failed to save DVR config');
+      const raw = err instanceof Error ? err.message : 'Failed to save DVR config';
+      if (window.location.protocol === 'https:' && /^http:\/\//i.test(gatewayUrl.trim())) {
+        setDvrMsg('Blocked: HTTPS site cannot connect to HTTP gateway URL. Use an HTTPS tunnel URL.');
+      } else {
+        setDvrMsg(raw);
+      }
     } finally {
       setDvrSaving(false);
     }
@@ -65,9 +72,14 @@ export function CameraSettingsView({
 
   const handleScanNetwork = async () => {
     setScanning(true);
+    setDvrMsg(null);
     try {
+      if (gatewayUrl.trim()) setServerUrl(gatewayUrl);
       const devices = await api.scanNetwork();
       setFoundDevices(devices);
+      if (devices.length === 0) setDvrMsg('No RTSP devices found on port 554.');
+    } catch (err) {
+      setDvrMsg(err instanceof Error ? err.message : 'Network scan failed.');
     } finally {
       setScanning(false);
     }
@@ -84,18 +96,27 @@ export function CameraSettingsView({
 
   return (
     <div className="space-y-4">
-      {isAdmin && (
+      {(isAdmin || cameras.length === 0) && (
         <div className="bg-[#111317] border border-[#262a33] rounded-md p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-medium text-zinc-200">Hikvision DVR Connection</h2>
+              <h2 className="text-sm font-medium text-zinc-200">Camera / DVR Connection</h2>
               <p className="text-zinc-500">
                 {dvrHasPass
                   ? 'RTSP credentials configured.'
-                  : 'Enter your DVR RTSP username & password to connect cameras.'}
+                  : 'Enter your NVR Gateway URL, Camera IP, Brand, and RTSP credentials.'}
               </p>
             </div>
-            {dvrMsg && <span className="text-emerald-400">{dvrMsg}</span>}
+            {dvrMsg && <span className="text-amber-400">{dvrMsg}</span>}
+          </div>
+          <div>
+            <label className="block text-zinc-400 mb-1">NVR Backend / PC Gateway URL</label>
+            <input
+              value={gatewayUrl}
+              onChange={(e) => setGatewayUrl(e.target.value)}
+              placeholder="http://192.168.1.3:8000 (or HTTPS Tailscale/Cloudflare URL)"
+              className="w-full px-2.5 py-1.5 bg-[#090a0c] border border-[#262a33] rounded text-zinc-200"
+            />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
             <select
