@@ -79,7 +79,12 @@ export function CameraSettingsView({
       setFoundDevices(devices);
       if (devices.length === 0) setDvrMsg('No RTSP devices found on port 554.');
     } catch (err) {
-      setDvrMsg(err instanceof Error ? err.message : 'Network scan failed.');
+      const raw = err instanceof Error ? err.message : 'Network scan failed.';
+      if (window.location.protocol === 'https:' && /^http:\/\//i.test(gatewayUrl.trim())) {
+        setDvrMsg('Blocked: HTTPS site cannot connect to HTTP gateway URL. Use an HTTPS tunnel URL.');
+      } else {
+        setDvrMsg(raw);
+      }
     } finally {
       setScanning(false);
     }
