@@ -24,6 +24,18 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const formatConnectionError = (err: unknown): string => {
+    const raw = err instanceof Error ? err.message : 'Connection failed.';
+    const target = serverInput.trim();
+    if (window.location.protocol === 'https:' && /^http:\/\//i.test(target)) {
+      return `Blocked by browser (Mixed Content): This HTTPS site cannot connect to an HTTP address (${target}). Use an HTTPS tunnel URL (e.g. Tailscale HTTPS / Cloudflare Tunnel), or open ${target} directly.`;
+    }
+    if (raw.toLowerCase().includes('failed to fetch')) {
+      return `Cannot reach NVR Backend at ${target || window.location.origin}. Ensure Sentinel NVR is running on your PC, port 8000 is open in Windows Firewall, and you are on the same Wi-Fi/VPN.`;
+    }
+    return raw;
+  };
+
   const handleScan = async () => {
     setError(null);
     setScanning(true);
@@ -35,11 +47,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
         setError('No RTSP devices found on port 554. Enter your camera IP manually.');
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? `Could not reach NVR backend (${err.message}). Check PC/Gateway URL.`
-          : 'Network scan failed.'
-      );
+      setError(formatConnectionError(err));
     } finally {
       setScanning(false);
     }
@@ -64,11 +72,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
       localStorage.setItem('sentinel_camera_model', modelName.trim());
       onComplete();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to connect. Verify your NVR Backend URL and camera credentials.'
-      );
+      setError(formatConnectionError(err));
     } finally {
       setConnecting(false);
     }
